@@ -1,0 +1,28 @@
+"""VS-400 spectrometer wrapper (GIVEN, exercise 2.4). Manual chapter 6.
+
+The wrapper returns the raw payload of the binary frame; decoding it is YOUR job
+(see parse_frame in daq_1Dviewer_VS400Mine.py).
+"""
+import numpy as np
+
+from .link import LidylLink
+
+
+class VS400Mine(LidylLink):
+    def calibration(self) -> np.ndarray:
+        coefs = [float(c) for c in self.query("CAL:COEF?").split(",")]
+        p = np.arange(int(self.query("PIX?")), dtype=float)
+        return sum(c * p ** k for k, c in enumerate(coefs))
+
+    def set_integration_ms(self, ms: float):
+        self.command(f"ACQ:INT {ms:g}")
+
+    def set_averages(self, n: int):
+        self.command(f"ACQ:AVG {int(n)}")
+
+    def set_mode(self, mode: str):
+        self.command(f"ACQ:MODE {mode}")
+
+    def snap_raw(self) -> bytes:
+        """Blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
+        return self.query_block("ACQ:SNAP?", timeout=60.0)
