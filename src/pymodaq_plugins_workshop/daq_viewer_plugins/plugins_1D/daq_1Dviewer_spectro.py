@@ -11,7 +11,7 @@ from pymodaq.utils.data import DataFromPlugins
 
 # on cherche à 
 from pymodaq_plugins_workshop.hardware.vs400_mine import VS400Mine 
-
+from pymodaq_plugins_workshop.hardware.link import LidylLink
 # TODO:
 # (1) change the name of the following class to DAQ_1DViewer_TheNameOfYourChoice
 # (2) change the name of this file to daq_1Dviewer_TheNameOfYourChoice ("TheNameOfYourChoice" should be the SAME
@@ -85,7 +85,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         if self.is_master:
             self.controller = VS400Mine(host=self.settings.child('host').value(), port=self.settings.child('port').value())  #instantiate you driver with whatever arguments are needed
             self.controller.open_communication() # call eventual methods
-            initialized = self.controller.a_method_or_atttribute_to_check_if_init()  # TODO
+            initialized = self.controller.identify()  # TODO
         else:
             self.controller = controller
             initialized = True
@@ -114,7 +114,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         # only the master owns the controller (a slave must not close the shared one) and ini_stage/ini_detector may
         # have failed before creating it, so close can be called while self.controller is still None
         if self.is_master and self.controller is not None:
-            self.controller.close()  # when writing your own plugin replace this line
+            self.controller.close_communication()  # when writing your own plugin replace this line
             
 
     def grab_data(self, Naverage=1, **kwargs):

@@ -9,6 +9,11 @@ from .link import LidylLink
 
 
 class VS400Mine(LidylLink):
+
+    def open_communication(self):
+        self.open()
+        self.query("*IDN?")  # check that the device is there
+        
     def calibration(self) -> np.ndarray:
         coefs = [float(c) for c in self.query("CAL:COEF?").split(",")]
         p = np.arange(int(self.query("PIX?")), dtype=float)
@@ -26,3 +31,6 @@ class VS400Mine(LidylLink):
     def snap_raw(self) -> bytes:
         """Blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
         return self.query_block("ACQ:SNAP?", timeout=60.0)
+
+    def close_communication(self):
+        self.close()
