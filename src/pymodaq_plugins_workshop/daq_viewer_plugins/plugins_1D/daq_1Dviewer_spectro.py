@@ -59,7 +59,11 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
 
         # TODO declare here attributes you want/need to init with a default value
 
-        self.x_axis = None
+        #self.set_averages = self.settings.child('average')
+        #self.set_integration_ms = self.settings.child('int_time')
+        #self.set_mode = self.settings.child('acq_mode')
+        
+
 
     def ini_detector(self, controller=None):
         """Detector communication initialization
@@ -77,9 +81,9 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             False if initialization failed otherwise True
         """
 
-        raise NotImplementedError  # TODO when writing your own plugin remove this line and modify the one below
+          # TODO when writing your own plugin remove this line and modify the one below
         if self.is_master:
-            self.controller = PythonWrapperObjectOfYourInstrument()  #instantiate you driver with whatever arguments are needed
+            self.controller = VS400Mine(host=self.settings.child('host').value(), port=self.settings.child('port').value())  #instantiate you driver with whatever arguments are needed
             self.controller.open_communication() # call eventual methods
             initialized = self.controller.a_method_or_atttribute_to_check_if_init()  # TODO
         else:
@@ -88,29 +92,30 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
 
         ## TODO for your custom plugin
         # get the x_axis (you may want to to this also in the commit settings if x_axis may have changed
-        data_x_axis = self.controller.your_method_to_get_the_x_axis()  # if possible
-        self.x_axis = Axis(data=data_x_axis, label='', units='', index=0)
+      #  data_x_axis = self.controller.calibration()  # if possible
+       # self.x_axis = Axis(data=data_x_axis, label='', units='', index=0)
 
         # TODO for your custom plugin. Initialize viewers pannel with the future type of data
-        self.dte_signal_temp.emit(DataToExport(name='myplugin',
-                                               data=[DataFromPlugins(name='Mock1',
-                                                                     data=[np.array([0., 0., ...]),
-                                                                           np.array([0., 0., ...])],
-                                                                     dim='Data1D', labels=['Mock1', 'label2'],
-                                                                     axes=[self.x_axis])]))
+        #self.dte_signal_temp.emit(DataToExport(name='pymodaq_plugins_workshop',
+         #                                      data=[DataFromPlugins(name='Mock1',
+          #                                                           data=[np.array([0., 0., ...]),
+           #                                                                np.array([0., 0., ...])],
+            #                                                         dim='Data1D', labels=['Mock1', 'label2'],
+             #                                                        axes=[self.x_axis])]))
 
-        info = "Whatever info you want to log"
+        info = "Initialization done avec le spectromètre VS400Mine"
         return info, initialized
 
     def close(self):
         """Terminate the communication protocol"""
         ## TODO for your custom plugin
-        raise NotImplementedError  # when writing your own plugin remove this line
+        
+
         # only the master owns the controller (a slave must not close the shared one) and ini_stage/ini_detector may
         # have failed before creating it, so close can be called while self.controller is still None
         if self.is_master and self.controller is not None:
-            #  self.controller.your_method_to_terminate_the_communication()  # when writing your own plugin replace this line
-            ...
+            self.controller.close()  # when writing your own plugin replace this line
+            
 
     def grab_data(self, Naverage=1, **kwargs):
         """Start a grab from the detector
@@ -124,33 +129,39 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             others optionals arguments
         """
         ## TODO for your custom plugin: you should choose EITHER the synchrone or the asynchrone version following
+        
+        coefficient=self.controller.coefficients()
+        data_x_axis = self.controller.calibration(coefficient)  # if possible
+        self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
         ##synchrone version (blocking function)
-        data_tot = self.controller.your_method_to_start_a_grab_snap()
-        self.dte_signal.emit(DataToExport('myplugin',
-                                          data=[DataFromPlugins(name='Mock1', data=data_tot,
-                                                                dim='Data1D', labels=['dat0', 'data1'],
+        data_tot = self.controller.snap_raw()
+        self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
+                                          data=[DataFromPlugins(name='spectrum', data=data_tot,
+                                                                dim='Data1D', labels=['Intensity'], units=['a.u.'],
                                                                 axes=[self.x_axis])]))
 
         ##asynchrone version (non-blocking function with callback)
-        self.controller.your_method_to_start_a_grab_snap(self.callback)
+      #  self.controller.your_method_to_start_a_grab_snap(self.callback)
         #########################################################
 
     def callback(self):
         """optional asynchrone method called when the detector has finished its acquisition of data"""
         data_tot = self.controller.your_method_to_get_data_from_buffer()
-        self.dte_signal.emit(DataToExport('myplugin',
-                                          data=[DataFromPlugins(name='Mock1', data=data_tot,
-                                                                dim='Data1D', labels=['dat0', 'data1'])]))
+        self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
+                                          data=[DataFromPlugins(name='spectrum', data=data_tot,
+                                                                dim='Data1D', labels=['Intensity'], units=['a.u.'],
+                                                                axes=[self.x_axis])]))
 
     def stop(self):
         """Stop the current grab hardware wise if necessary"""
         ## TODO for your custom plugin
-        raise NotImplementedError  # when writing your own plugin remove this line
-        self.controller.your_method_to_stop_acquisition()  # when writing your own plugin replace this line
-        self.emit_status(ThreadCommand('Update_Status', ['Some info you want to log']))
+        pass
+        #raise NotImplementedError  # when writing your own plugin remove this line
+        #self.controller.your_method_to_stop_acquisition()  # when writing your own plugin replace this line
+        #self.emit_status(ThreadCommand('Update_Status', ['Some info you want to log']))
         ##############################
-        return ''
+        #return ''
 
     def commit_settings(self, param: Parameter):
         """Apply the consequences of a change of value in the detector settings
@@ -161,10 +172,11 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             A given parameter (within detector_settings) whose value has been changed by the user
         """
         ## TODO for your custom plugin
-        if param.name() == "a_parameter_you've_added_in_self.params":
-           self.controller.your_method_to_apply_this_param_change()
+       # if param.name() == "a_parameter_you've_added_in_self.params":
+        #   self.controller.your_method_to_apply_this_param_change()
 #        elif ...
         ##
+        pass
 
 
 if __name__ == '__main__':
