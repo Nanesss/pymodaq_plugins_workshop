@@ -5,12 +5,13 @@ models = false  # true if plugins contains models of the extensions (PID, optimi
 h5exporters = false  # true if plugin contains custom h5 file exporters
 scanners = false  # true if plugin contains custom scan layout (daq_scan extensions)
 
+
 [urls]
 package-url = 'https://github.com/PyMoDAQ/pymodaq_plugins_template' #todo modify url by your plugin url
 
 [project]
-name = "pymodaq_plugins_template" #todo modify template by your plugin short name
-description = 'some word about your plugin'  #todo: one sentence naming the instrument(s) and what it does, shown on PyPI
+name = "pymodaq_plugins_workshop" #todo modify template by your plugin short name
+description = 'Plugin pour contrôler le spectromètre et effectuer la détection du pompe sonde'  #todo: one sentence naming the instrument(s) and what it does, shown on PyPI
 keywords = [
     "pymodaq",
     "plugin",
