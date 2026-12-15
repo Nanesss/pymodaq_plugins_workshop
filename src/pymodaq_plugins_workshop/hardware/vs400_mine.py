@@ -48,5 +48,5 @@ class VS400Mine(LidylLink):
     def close_communication(self):
         self.close()
 
-   def abort_acquisition(self):
+    def abort_acquisition(self):
         self.command("ACQ:ABORT")
