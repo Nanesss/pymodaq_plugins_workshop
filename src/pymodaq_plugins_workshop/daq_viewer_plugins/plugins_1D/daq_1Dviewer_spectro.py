@@ -8,9 +8,9 @@ from pymodaq.control_modules.viewer_utility_classes import DAQ_Viewer_base, como
 from pymodaq.utils.data import DataFromPlugins
 
 #  TODO:
-#  Replace the following fake import with the import of the real Python wrapper of your instrument. Here we suppose that
-#  the wrapper is in the hardware directory, but it could come from an external librairy like pylablib or pymeasure.
-from pymodaq_plugins_template.hardware.python_wrapper_file_of_your_instrument import PythonWrapperObjectOfYourInstrument
+
+# on cherche à 
+from pymodaq_plugins_workshop.hardware.vs400_mine import VS400Mine 
 
 # TODO:
 # (1) change the name of the following class to DAQ_1DViewer_TheNameOfYourChoice
@@ -20,7 +20,7 @@ from pymodaq_plugins_template.hardware.python_wrapper_file_of_your_instrument im
 #     pymodaq_plugins_my_plugin/daq_viewer_plugins/plugins_1D
 
 
-class DAQ_1DViewer_Template(DAQ_Viewer_base):
+class DAQ_1DViewer_spectro(DAQ_Viewer_base):
     """ Instrument plugin class for a 1D viewer.
     
     This object inherits all functionalities to communicate with PyMoDAQ’s DAQ_Viewer module through inheritance via
@@ -42,16 +42,20 @@ class DAQ_1DViewer_Template(DAQ_Viewer_base):
     # TODO add your particular attributes here if any
 
     """
-    params = comon_parameters+[
-        ## TODO for your custom plugin
-        # elements to be added here as dicts in order to control your custom stage
-        ############
-        ]
+
+    params = comon_parameters + [
+        {'title': 'port', 'name': 'port', 'type': 'int', 'value': 5002},
+        {'title': 'host', 'name': 'host', 'type': 'str', 'value': '127.0.0.1'},
+   
+        {'title': 'Integration Time:', 'name': 'int_time', 'type': 'float', 'value': 10, 'min': 1, 'max': 1000},
+        {'title': 'Moyenne', 'name': 'average', 'type': 'int', 'value': 1, 'min': 1, 'max': 500},
+        {'title': 'Mode acquisition', 'name': 'acq_mode', 'type': 'list', 'value': 'single', 'values': ['single', 'paired']},
+    ]
 
     def ini_attributes(self):
         #  TODO declare the type of the wrapper (and assign it to self.controller) you're going to use for easy
         #  autocompletion
-        self.controller: PythonWrapperObjectOfYourInstrument = None
+        self.controller: VS400Mine = None
 
         # TODO declare here attributes you want/need to init with a default value
 
