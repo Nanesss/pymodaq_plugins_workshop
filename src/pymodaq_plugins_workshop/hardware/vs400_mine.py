@@ -13,7 +13,7 @@ class VS400Mine(LidylLink):
     def open_communication(self):
         self.open()
         self.query("*IDN?")  # check that the device is there
-        
+
     def calibration(self) -> np.ndarray:
         coefs = [float(c) for c in self.query("CAL:COEF?").split(",")]
         p = np.arange(int(self.query("PIX?")), dtype=float)
@@ -32,5 +32,21 @@ class VS400Mine(LidylLink):
         """Blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
         return self.query_block("ACQ:SNAP?", timeout=60.0)
 
+    def acquire_raw(self) -> bytes:
+        """Non-blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
+        self.command("ACQ:START")
+        return self.query_block("ACQ:FRAME?", timeout=60.0)
+
+    def identify_bool(self) -> bool:
+        """Returns True if the device is present and responds to *IDN?"""
+        try:
+            self.query("*IDN?", timeout=1.0)
+            return True
+        except (ConnectionError, TimeoutError):
+            return False
+
     def close_communication(self):
         self.close()
+
+   def abort_acquisition(self):
+        self.command("ACQ:ABORT")
