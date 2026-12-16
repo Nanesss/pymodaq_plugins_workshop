@@ -107,6 +107,9 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         {'title': 'Integration Time (ms):', 'name': 'int_time', 'type': 'float', 'value': 10, 'min': 1, 'max': 1000},
         {'title': 'Moyenne', 'name': 'average', 'type': 'int', 'value': 1, 'min': 1, 'max': 500},
         {'title': 'Mode acquisition', 'name': 'acq_mode', 'type': 'list', 'value': 'single', 'limits': ['single', 'paired']},
+        
+        {'title': 'Dark Spectrum', 'name': 'dark_spectrum', 'type': 'list', 'value': 'OFF', 'limits': ['ON', 'OFF']}
+        
     ]
 
     def ini_attributes(self):
@@ -149,12 +152,18 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             self.controller.set_averages(self.settings.child('average').value())
             self.controller.set_mode(self.settings.child('acq_mode').value())
 
+            
+
             data_x_axis = self.controller.calibration()  # if possible
                     
             self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
-
-            data_bytes = self.controller.snap_raw()  # TODO: replace with your own method to acquire data
+           # if self.settings.child('dark_spectrum').value() == 'ON':
+            #                self.controller.dark()
+             #               self.controller.substract_dark(state='ON')
+            self.controller.subtract_dark_plugin(state=self.settings.child('dark_spectrum').value())
+                
+            data_bytes = self.controller.snap_raw() 
 
             data_tot, info = parse_frame(data_bytes)  
 
@@ -175,7 +184,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             self.controller = controller
             initialized = True
 
-        ## TODO for your custom plugin
+       
         
        
         
@@ -183,9 +192,12 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         info = "Initialization done avec le spectromètre VS400Mine"
         return info, initialized
 
+    
+        
+
     def close(self):
         """Terminate the communication protocol"""
-        ## TODO for your custom plugin
+        
         
 
         # only the master owns the controller (a slave must not close the shared one) and ini_stage/ini_detector may
@@ -194,6 +206,8 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             #self.abort_acquisition()  # when writing your own plugin replace this line
             self.controller.close_communication()  # when writing your own plugin replace this line
             
+
+    
 
     def grab_data(self, Naverage=1, **kwargs):
         """Start a grab from the detector
@@ -214,6 +228,8 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         
         self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
+        self.controller.subtract_dark_plugin(state=self.settings.child('dark_spectrum').value())
+        
         ##synchrone version (blocking function)
         #data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
         data_bytes = self.controller.snap_raw()  
@@ -254,6 +270,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         #self.controller.your_method_to_stop_acquisition()  # when writing your own plugin replace this line
         #self.emit_status(ThreadCommand('Update_Status', ['Some info you want to log']))
         ##############################
+        self.controller.clear_dark()  # when writing your own plugin replace this line
         self.controller.abort_acquisition()  # when writing your own plugin replace this line
         self.emit_status(ThreadCommand('Update_Status', ['Acquisition aborted']))
 
@@ -276,6 +293,8 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             self.controller.set_averages(param.value())
         elif param.name() == "acq_mode":
             self.controller.set_mode(param.value())
+        elif param.name() == "dark_spectrum":
+            self.controller.substract_dark_plugin(state=param.value())
 
 
 if __name__ == '__main__':

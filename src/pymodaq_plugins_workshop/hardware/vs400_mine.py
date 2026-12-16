@@ -67,4 +67,29 @@ class VS400Mine(LidylLink):
         """Abort any ongoing acquisition."""
         self.command("ACQ:ABORT")
 
+    def dark(self):
+        """Acquire a dark spectrum (blocking)."""
+        self.command("DARK:ACQ")
+
+    def clear_dark(self):
+        """Clear the dark spectrum."""
+        self.command("DARK:CLEAR")
+
+    def substract_dark(self, state: str = "OFF"):
+        """Enable or disable dark spectrum subtraction on the spectrometer controller."""
+        normalized = state.upper()
+        if normalized not in ("ON", "OFF"):
+            raise ValueError(f"State must be 'ON' or 'OFF', got {state!r}")
+        self.command(f"DARK:SUB {normalized}")
+
+    def subtract_dark_plugin(self, state: str = "OFF"):
+        """Enable or disable dark spectrum subtraction on the spectrometer controller."""
+        normalized = state.upper()
+        if normalized not in ("ON", "OFF"):
+            raise ValueError(f"State must be 'ON' or 'OFF', got {state!r}")
+
+        if normalized == "ON":
+             self.dark()
+        self.substract_dark(state=normalized)
+            
   
