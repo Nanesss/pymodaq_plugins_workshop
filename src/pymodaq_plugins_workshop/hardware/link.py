@@ -116,8 +116,7 @@ class LidylLink:
     def identify(self) -> str:
         return self.query("*IDN?")
 
-    def coefficients(self) -> list[float]:
-        return [float(c) for c in self.query("CAL:COEF?").split(",")]
+
 
 
 DEFAULT_HOST = "127.0.0.1"
