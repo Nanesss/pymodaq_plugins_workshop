@@ -13,7 +13,7 @@ The only difference with the extensions of the PyMoDAQ core is the presence of t
 ``pymodaq.extensions`` entry point in pyproject.toml).
 """
 from qtpy import QtWidgets
-jhkjhk
+
 from pymodaq_gui import utils as gutils
 from pymodaq_utils.config import GlobalConfig
 from pymodaq_utils.logger import set_logger, get_module_name

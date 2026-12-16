@@ -85,6 +85,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         if self.is_master:
             self.controller = VS400Mine(host=self.settings.child('host').value(), port=self.settings.child('port').value())  #instantiate you driver with whatever arguments are needed
             self.controller.open_communication() # call eventual methods
+            self.query("*OPC?")  
             initialized = self.controller.identify_bool()  # TODO
         else:
             self.controller = controller
@@ -124,12 +125,15 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         ## TODO for your custom plugin: you should choose EITHER the synchrone or the asynchrone version following
         
         coefficient=self.controller.coefficients()
+        print('coefficient')
         print(coefficient)
         data_x_axis = self.controller.calibration()  # if possible
+        print('data_x_axis')
+        print(data_x_axis)
         self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
         ##synchrone version (blocking function)
-        data_tot = self.controller.acquire_raw()
+        data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
         self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
                                           data=[DataFromPlugins(name='spectrum', data=data_tot,
                                                                 dim='Data1D', labels=['Intensity'], units='a.u',

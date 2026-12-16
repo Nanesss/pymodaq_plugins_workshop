@@ -32,10 +32,21 @@ class VS400Mine(LidylLink):
         """Blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
         return self.query_block("ACQ:SNAP?", timeout=60.0)
 
-    def acquire_raw(self) -> bytes:
+
+
+    def acquire_raw(self, integration_time: float) -> bytes:
         """Non-blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
+        self.command(f"ACQ:INT {integration_time:g}")
         self.command("ACQ:START")
-        return self.query_block("ACQ:FRAME?", timeout=60.0)
+        return self.query_block("ACQ:SNAP?", timeout=60.0)
+
+    def acquire_int_avg_raw(self, integration_time: float, averages: int, mode: str = "single") -> bytes:
+        """Non-blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
+        self.command(f"ACQ:INT {integration_time:g}")
+        self.command(f"ACQ:AVG {averages:d}")
+        self.command(f"ACQ:MODE {mode}")
+        self.command("ACQ:START")
+        return self.query_block("ACQ:SNAP?", timeout=60.0)
 
     def identify_bool(self) -> bool:
         """Returns True if the device is present and responds to *IDN?"""

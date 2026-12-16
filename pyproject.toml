@@ -24,16 +24,15 @@ dependencies = [
     "pymodaq_utils>=5.3.1",
     "pymodaq_gui>=5.3.0",
     "pymodaq_data>=5.3.0",
-    #todo: list here all dependencies your package may have
+    
 ]
 
 authors = [
-    {name = "Name Surname", email = "myname@test.fr"},
-    #todo: list here all authors of your plugin
+    {name = "Hermellin nans", email = "nans.hermellin@universite-paris-saclay.fr"},
 ]
 maintainers = [
-    {name = "Name Surname", email = "myname@test.fr"},
-    #todo: list here all maintainers of your plugin
+    {name = "Hermellin nans", email = "nans.hermellin@universite-paris-saclay.fr.fr"},
+    
 ]
 
 # nottodo: leave everything below as is!
