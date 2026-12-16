@@ -206,7 +206,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         kwargs: dict
             others optionals arguments
         """
-        ## TODO for your custom plugin: you should choose EITHER the synchrone or the asynchrone version following
+        
         
         
 
@@ -216,7 +216,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
 
         ##synchrone version (blocking function)
         #data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
-        data_bytes = self.controller.snap_raw()  # TODO: replace with your own method to acquire data
+        data_bytes = self.controller.snap_raw()  
         data_tot, info = parse_frame(data_bytes)
 
         data_tot = data_tot[0]  # we take the first channel only for the moment
@@ -229,7 +229,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
                                                                 axes=[self.x_axis])]))
 
         ##asynchrone version (non-blocking function with callback)
-        self.controller.snap_raw(self.callback)
+        #self.controller.snap_raw(self.callback)
         #########################################################
 
     def callback(self):
