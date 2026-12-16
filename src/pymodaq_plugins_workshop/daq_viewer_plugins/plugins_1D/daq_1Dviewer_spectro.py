@@ -12,6 +12,7 @@ from pymodaq.utils.data import DataFromPlugins
 # on cherche à 
 from pymodaq_plugins_workshop.hardware.vs400_mine import VS400Mine 
 from pymodaq_plugins_workshop.hardware.link import LidylLink
+from pymodaq_plugins_workshop.hardware.ps10_mine import PS10Mine
 # TODO:
 # (1) change the name of the following class to DAQ_1DViewer_TheNameOfYourChoice
 # (2) change the name of this file to daq_1Dviewer_TheNameOfYourChoice ("TheNameOfYourChoice" should be the SAME
@@ -108,7 +109,12 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         {'title': 'Moyenne', 'name': 'average', 'type': 'int', 'value': 1, 'min': 1, 'max': 500},
         {'title': 'Mode acquisition', 'name': 'acq_mode', 'type': 'list', 'value': 'single', 'limits': ['single', 'paired']},
         
-        {'title': 'Dark Spectrum', 'name': 'dark_spectrum', 'type': 'list', 'value': 'OFF', 'limits': ['ON', 'OFF']}
+        {'title': 'Dark Spectrum', 'name': 'dark_spectrum', 'type': 'list', 'value': 'OFF', 'limits': ['ON', 'OFF']},
+        
+        {'title': 'port_shutter', 'name': 'port_shutter', 'type': 'int', 'value': 5003},
+        {'title': 'host_shutter', 'name': 'host_shutter', 'type': 'str', 'value': '127.0.0.1'},
+        
+        {'title': 'Shutter', 'name': 'shutter_status', 'type': 'list', 'value': 'OPEN', 'limits': ['OPEN', 'CLOSED']},
         
     ]
 
@@ -116,6 +122,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         #  TODO declare the type of the wrapper (and assign it to self.controller) you're going to use for easy
         #  autocompletion
         self.controller: VS400Mine = None
+        self.shutter: PS10Mine = None
 
         # TODO declare here attributes you want/need to init with a default value
 
@@ -141,10 +148,14 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             False if initialization failed otherwise True
         """
 
-          # TODO when writing your own plugin remove this line and modify the one below
+          
         if self.is_master:
             self.controller = VS400Mine(host=self.settings.child('host').value(), port=self.settings.child('port').value())  #instantiate you driver with whatever arguments are needed
             self.controller.open_communication() # call eventual methods
+
+            self.shutter = PS10Mine(host=self.settings.child('host_shutter').value(), port=self.settings.child('port_shutter').value())
+            self.shutter.open_communication_shutter()
+
             
             initialized = self.controller.identify_bool()  # TODO
 
@@ -152,6 +163,8 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             self.controller.set_averages(self.settings.child('average').value())
             self.controller.set_mode(self.settings.child('acq_mode').value())
 
+            
+            self.shutter.set_shutter(open_=True)
             
 
             data_x_axis = self.controller.calibration()  # if possible
@@ -162,21 +175,32 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
             #                self.controller.dark()
              #               self.controller.substract_dark(state='ON')
             self.controller.subtract_dark_plugin(state=self.settings.child('dark_spectrum').value())
-                
-            data_bytes = self.controller.snap_raw() 
-
-            data_tot, info = parse_frame(data_bytes)  
-
-            data_tot = data_tot[0]  # we take the first channel only for the moment
 
 
-            data_envoye= [data_tot]
+            data_bytes_on = self.controller.snap_raw() 
+
+            self.shutter.set_shutter(open_=False)
+
+            data_bytes_off  = self.controller.snap_raw()
+
+            data_tot_on, info_on = parse_frame(data_bytes_on)  
+
+            data_tot_on = data_tot_on[0]  # we take the first channel only for the moment
+
+            data_tot_off, info_off = parse_frame(data_bytes_off)
+            data_tot_off = data_tot_off[0]
+
+            eps=1e-10
+            denom = np.where(np.abs(data_tot_on) > eps, data_tot_on, np.nan)
+            rel_diff = (data_tot_on - data_tot_off) / denom
+
+            data_envoye= [data_tot_on, data_tot_off, rel_diff]
 
             
             
             self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
                                                       data=[DataFromPlugins(name='spectrum', data=data_envoye,
-                                                                            dim='Data1D', labels=['Intensity'], units='a.u',
+                                                                            dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
                                                                             axes=[self.x_axis])]))
 
 
@@ -205,6 +229,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         if self.is_master and self.controller is not None:
             #self.abort_acquisition()  # when writing your own plugin replace this line
             self.controller.close_communication()  # when writing your own plugin replace this line
+            self.shutter.close_communication_shutter()
             
 
     
@@ -228,20 +253,34 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         
         self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
+        self.shutter.set_shutter(open_=True)
+
         self.controller.subtract_dark_plugin(state=self.settings.child('dark_spectrum').value())
         
         ##synchrone version (blocking function)
         #data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
-        data_bytes = self.controller.snap_raw()  
-        data_tot, info = parse_frame(data_bytes)
+        data_bytes_on = self.controller.snap_raw()  
+        data_tot_on, info_on = parse_frame(data_bytes_on)
 
-        data_tot = data_tot[0]  # we take the first channel only for the moment
+        data_tot_on = data_tot_on[0]  # we take the first channel only for the moment
 
-        data_envoye= [data_tot]
+        self.shutter.set_shutter(open_=False)
+
+        data_bytes_off = self.controller.snap_raw()  
+        data_tot_off, info_off = parse_frame(data_bytes_off)
+        
+        data_tot_off = data_tot_off[0]  # 
+
+        eps=1e-10
+        denom = np.where(np.abs(data_tot_on) > eps, data_tot_on, np.nan)
+        rel_diff = (data_tot_on - data_tot_off) / denom
+        
+
+        data_envoye= [data_tot_on, data_tot_off, rel_diff]
 
         self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
                                           data=[DataFromPlugins(name='spectrum', data=data_envoye,
-                                                                dim='Data1D', labels=['Intensity'], units='a.u',
+                                                                dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
                                                                 axes=[self.x_axis])]))
 
         ##asynchrone version (non-blocking function with callback)
@@ -270,6 +309,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         #self.controller.your_method_to_stop_acquisition()  # when writing your own plugin replace this line
         #self.emit_status(ThreadCommand('Update_Status', ['Some info you want to log']))
         ##############################
+        self.shutter.set_shutter(open_=False)
         self.controller.clear_dark()  # when writing your own plugin replace this line
         self.controller.abort_acquisition()  # when writing your own plugin replace this line
         self.emit_status(ThreadCommand('Update_Status', ['Acquisition aborted']))
@@ -294,7 +334,10 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         elif param.name() == "acq_mode":
             self.controller.set_mode(param.value())
         elif param.name() == "dark_spectrum":
-            self.controller.substract_dark_plugin(state=param.value())
+            self.controller.subtract_dark_plugin(state=param.value())
+        elif param.name() == "shutter_status":
+            self.shutter.set_shutter(open_=param.value())
+
 
 
 if __name__ == '__main__':
