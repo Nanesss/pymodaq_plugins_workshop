@@ -1,7 +1,7 @@
 import numpy as np
 
 from pymodaq_utils.utils import ThreadCommand
-from pymodaq_data.data import DataToExport, Axis
+from pymodaq_data.data import DataToExport, Axis, DataRaw
 from pymodaq_gui.parameter import Parameter
 
 from pymodaq.control_modules.viewer_utility_classes import DAQ_Viewer_base, comon_parameters, main
@@ -198,10 +198,11 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
 
             
             
-            self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
-                                                      data=[DataFromPlugins(name='spectrum', data=data_envoye,
-                                                                            dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
-                                                                            axes=[self.x_axis])]))
+            self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',data=[DataRaw(name='Shutter on/off',data=[data_tot_on, data_tot_off], labels=['shutter on', 'shutter off'],axes=[self.x_axis]),
+                                                                               DataRaw(name='relat diff', data=[rel_diff], labels=['rel diff'], axes=[self.x_axis])]))
+                                                  #    data=[DataFromPlugins(name='spectrum', data=data_envoye,
+                                                      #                      dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
+                                                         #                   axes=[self.x_axis])]))
 
 
         else:
@@ -278,11 +279,12 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
 
         data_envoye= [data_tot_on, data_tot_off, rel_diff]
 
-        self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
-                                          data=[DataFromPlugins(name='spectrum', data=data_envoye,
-                                                                dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
-                                                                axes=[self.x_axis])]))
-
+        #self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
+                            #              data=[DataFromPlugins(name='spectrum', data=data_envoye,
+                             #                                   dim='Data1D', labels=['shutter on', 'shutter off', 'relative diff'], units='a.u',
+                              #                                  axes=[self.x_axis])]))
+        self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',data=[DataRaw(name='Shutter on/off',data=[data_tot_on, data_tot_off], labels=['shutter on', 'shutter off'],axes=[self.x_axis]),
+                                                                                       DataRaw(name='relat diff', data=[rel_diff], labels=['rel diff'], axes=[self.x_axis])]))
         ##asynchrone version (non-blocking function with callback)
         #self.controller.snap_raw(self.callback)
         #########################################################
