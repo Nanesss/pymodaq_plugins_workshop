@@ -32,6 +32,11 @@ class VS400Mine(LidylLink):
         """Blocking acquisition; returns the block payload (header + data + CRC), without the '#nnn' prefix."""
         return self.query_block("ACQ:SNAP?", timeout=60.0)
 
+   
+
+    def status_idle(self) -> bool:
+        """Returns True if the device is idle (not acquiring)."""
+        return self.query("*OPC?") == "1"
 
 
     def acquire_raw(self, integration_time: float) -> bytes:

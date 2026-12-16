@@ -19,6 +19,33 @@ from pymodaq_plugins_workshop.hardware.link import LidylLink
 # (3) this file should then be put into the right folder, namely IN THE FOLDER OF THE PLUGIN YOU ARE DEVELOPING:
 #     pymodaq_plugins_my_plugin/daq_viewer_plugins/plugins_1D
 
+def parse_frame(payload: bytes):
+        """Decode one VS-400 frame (manual chapter 6, frame format). All fields are little-endian.
+
+         Returns (data, info): data is a float array of shape (channels, pixels);
+         info is a dict with keys 'frame_no', 'int_ms', 'averages' and 'flags'.
+         Raise ValueError if the magic or the CRC32 is wrong.
+        """
+      # TODO: 1. split the last 4 bytes (CRC32 of everything before) and check them with zlib.crc32
+      # TODO: 2. unpack the 24-byte header with struct (magic, version, channels, pixels, frame_no, int_ms, averages, flags)
+     # TODO: 3. read channels*pixels uint16 values after the header (np.frombuffer, dtype "<u2") and reshape
+        #on commence par splitter les données
+        split_data=payload[:-4]
+        crc_data=payload[-4:]
+        import zlib
+        crc_calculated=zlib.crc32(split_data)
+        crc_received=int.from_bytes(crc_data, byteorder='little')
+        if crc_calculated!=crc_received:
+            raise ValueError(f"CRC32 mismatch: calculated {crc_calculated}, received {crc_received}")
+        import struct
+        header=split_data[:24]
+        magic, version, channels, pixels, frame_no, int_ms, averages, flags=struct.unpack("<4sBHHIHHH", header)
+        if magic!=b'VS40':
+            raise ValueError(f"Magic mismatch: expected b'VS40', got {magic}")
+        data=split_data[24:]
+        data_array=np.frombuffer(data, dtype="<u2").reshape((channels, pixels))
+        info={'frame_no': frame_no, 'int_ms': int_ms, 'averages': averages, 'flags': flags}
+        return data_array, info
 
 class DAQ_1DViewer_spectro(DAQ_Viewer_base):
     """ Instrument plugin class for a 1D viewer.
@@ -49,7 +76,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
    
         {'title': 'Integration Time:', 'name': 'int_time', 'type': 'float', 'value': 10, 'unit': 'ms', 'min': 1, 'max': 1000},
         {'title': 'Moyenne', 'name': 'average', 'type': 'int', 'value': 1, 'min': 1, 'max': 500},
-        {'title': 'Mode acquisition', 'name': 'acq_mode', 'type': 'list', 'value': 'single', 'values': ['single', 'paired']},
+        {'title': 'Mode acquisition', 'name': 'acq_mode', 'type': 'list', 'value': 'single', 'limits': ['single', 'paired']},
     ]
 
     def ini_attributes(self):
@@ -85,7 +112,7 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         if self.is_master:
             self.controller = VS400Mine(host=self.settings.child('host').value(), port=self.settings.child('port').value())  #instantiate you driver with whatever arguments are needed
             self.controller.open_communication() # call eventual methods
-            self.query("*OPC?")  
+            
             initialized = self.controller.identify_bool()  # TODO
         else:
             self.controller = controller
@@ -124,16 +151,15 @@ class DAQ_1DViewer_spectro(DAQ_Viewer_base):
         """
         ## TODO for your custom plugin: you should choose EITHER the synchrone or the asynchrone version following
         
-        coefficient=self.controller.coefficients()
-        print('coefficient')
-        print(coefficient)
+        
         data_x_axis = self.controller.calibration()  # if possible
-        print('data_x_axis')
-        print(data_x_axis)
+        
         self.x_axis = Axis(data=data_x_axis, label='Wavelength', units='nm', index=0)
 
         ##synchrone version (blocking function)
-        data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
+        #data_tot = self.controller.acquire_int_avg_raw(integration_time=self.settings.child('int_time').value(), averages=self.settings.child('average').value())  # TODO: replace with your own method to acquire data
+        data_tot = self.controller.snap_raw()  # TODO: replace with your own method to acquire data
+
         self.dte_signal.emit(DataToExport('pymodaq_plugins_workshop',
                                           data=[DataFromPlugins(name='spectrum', data=data_tot,
                                                                 dim='Data1D', labels=['Intensity'], units='a.u',
